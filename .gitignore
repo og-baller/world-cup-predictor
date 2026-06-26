@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Environment / secrets
+.env
+**/.env
+*.local
+
+# Database (regenerable via the ingest step)
+data/*.db
+
+# Node / frontend build
+node_modules/
+dist/
+dist-ssr/
+
+# Editor / OS / harness-local config
+.DS_Store
+.claude/
+.vscode/
+.idea/

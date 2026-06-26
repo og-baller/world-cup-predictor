@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+requests
+python-dotenv
+numpy
+scipy
+apscheduler
+scikit-learn
