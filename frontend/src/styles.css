@@ -120,6 +120,32 @@ h3 { font-size: 15px; margin: 0 0 8px; }
 .seg-away { background: var(--away); }
 .xg { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; font-variant-numeric: tabular-nums; }
 
+/* Players */
+.playergrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.playercard { position: relative; display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.prank { position: absolute; top: 8px; left: 10px; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; }
+.prank-1 { background: #d4af37; color: #0f1419; }
+.prank-2 { background: #b8c0cc; color: #0f1419; }
+.prank-3 { background: #c47b46; color: #0f1419; }
+.pphoto { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--bg); flex-shrink: 0; margin-left: 14px; }
+.pphoto-ph { display: inline-block; }
+.pinfo { flex: 1; min-width: 0; }
+.pinfo .pname { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pteam { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.ppos { font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+.pindex { text-align: center; flex-shrink: 0; }
+.pindexval { display: block; font-size: 20px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1; }
+.pindexlbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+.pstats { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.pstats b { color: var(--text); font-weight: 700; }
+
+.plcontrols { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 12px 0; }
+.sortbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.sortbtns button { background: var(--card); color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sortbtns button:hover { color: var(--text); }
+.sortbtns button.active { background: var(--accent); color: #0f1419; border-color: var(--accent); }
+.plcontrols select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
+
 /* Team page */
 .back { color: var(--muted); font-size: 13px; }
 .teamhead { display: flex; align-items: center; gap: 16px; margin: 16px 0 6px; }

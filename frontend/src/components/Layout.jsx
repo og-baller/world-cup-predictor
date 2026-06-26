@@ -11,6 +11,7 @@ export default function Layout({ children }) {
           <NavLink to="/" end>Overview</NavLink>
           <NavLink to="/predictions">Predictions</NavLink>
           <NavLink to="/simulation">Simulation</NavLink>
+          <NavLink to="/players">Players</NavLink>
           <NavLink to="/models">Models</NavLink>
         </nav>
       </header>
