@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from app.data import sources
-from app.db.models import Match, Team
+from app.db.models import Match, Player, Team
 from app.db.session import SessionLocal, init_db
 
 
@@ -136,15 +136,80 @@ def ingest_standings(session) -> int:
     return count
 
 
-def run() -> tuple[int, int, int]:
-    """Create tables if needed, then ingest teams, fixtures, and group labels."""
+def _to_int(value):
+    """Coerce API stat values to int, treating null/empty as 0."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
+def ingest_players(session) -> int:
+    """Fetch and upsert every player's tournament statistics. Returns rows written.
+
+    The /players endpoint nests stats under `statistics`; for the league-filtered
+    query each player has one entry, the World Cup one. We read totals from it.
+    """
+    rows = sources.get_players()
+    count = 0
+    # A player can appear on more than one page; track ids handled this run so a
+    # second occurrence updates the same pending row instead of inserting a clash.
+    seen: dict[int, Player] = {}
+    for row in rows:
+        info = row.get("player") or {}
+        pid = info.get("id")
+        stats_list = row.get("statistics") or []
+        if not pid or not stats_list:
+            continue
+        st = stats_list[0]
+        games = st.get("games") or {}
+        goals = st.get("goals") or {}
+        shots = st.get("shots") or {}
+        passes = st.get("passes") or {}
+        cards = st.get("cards") or {}
+
+        player = seen.get(pid)
+        if player is None:
+            player = session.get(Player, pid)
+            if player is None:
+                player = Player(id=pid)
+                session.add(player)
+            seen[pid] = player
+
+        player.name = info.get("name")
+        player.photo = info.get("photo")
+        player.position = games.get("position")
+        player.team_id = (st.get("team") or {}).get("id")
+        player.appearances = _to_int(games.get("appearences"))
+        player.minutes = _to_int(games.get("minutes"))
+        # rating is a numeric string like "7.40"; keep null if absent.
+        try:
+            player.rating = float(games.get("rating")) if games.get("rating") else None
+        except (TypeError, ValueError):
+            player.rating = None
+        player.goals = _to_int(goals.get("total"))
+        player.assists = _to_int(goals.get("assists"))
+        player.shots = _to_int(shots.get("total"))
+        player.shots_on = _to_int(shots.get("on"))
+        player.key_passes = _to_int(passes.get("key"))
+        player.yellow = _to_int(cards.get("yellow"))
+        player.red = _to_int(cards.get("red"))
+
+    count = len(seen)
+    session.commit()
+    return count
+
+
+def run() -> tuple[int, int, int, int]:
+    """Create tables if needed, then ingest teams, fixtures, groups, and players."""
     init_db()
     session = SessionLocal()
     try:
         n_teams = ingest_teams(session)
         n_fixtures = ingest_fixtures(session)
         n_groups = ingest_standings(session)
-        return n_teams, n_fixtures, n_groups
+        n_players = ingest_players(session)
+        return n_teams, n_fixtures, n_groups, n_players
     finally:
         session.close()
 
@@ -152,10 +217,11 @@ def run() -> tuple[int, int, int]:
 if __name__ == "__main__":
     print("Ingesting World Cup 2026 data from API-Football...\n")
     try:
-        n_teams, n_fixtures, n_groups = run()
+        n_teams, n_fixtures, n_groups, n_players = run()
         print(f"  Teams ingested:    {n_teams}")
         print(f"  Fixtures ingested: {n_fixtures}")
         print(f"  Teams grouped:     {n_groups}")
+        print(f"  Players ingested:  {n_players}")
         print("\nDone. Data written to the local SQLite database.")
     except sources.APIFootballError as e:
         print(f"Ingest failed:\n  {e}")

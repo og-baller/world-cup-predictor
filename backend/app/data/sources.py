@@ -85,6 +85,45 @@ def get_fixtures(league=WORLD_CUP_LEAGUE_ID, season=WORLD_CUP_SEASON):
     return _get("fixtures", {"league": league, "season": season})
 
 
+def get_players(league=WORLD_CUP_LEAGUE_ID, season=WORLD_CUP_SEASON):
+    """Return every player's tournament statistics, following pagination.
+
+    The /players endpoint returns ~20 players per page and reports the total
+    page count in `paging.total`. We loop until we've fetched them all. For the
+    World Cup that's ~60+ pages (one request each) — trivial against the Pro
+    plan's 7500/day quota, but it does mean this is the costliest ingest step.
+    """
+    all_rows = []
+    page = 1
+    while True:
+        # _get returns only the `response` list, so request the raw payload here
+        # to read `paging`. We replicate the same error handling _get applies.
+        if not API_KEY:
+            raise APIFootballError(
+                "No API key found. Check that backend/.env exists and contains a "
+                "line like API_FOOTBALL_KEY=your_key_here (no quotes, no spaces)."
+            )
+        headers = {"x-apisports-key": API_KEY}
+        params = {"league": league, "season": season, "page": page}
+        resp = requests.get(f"{BASE_URL}/players", headers=headers, params=params, timeout=20)
+        if resp.status_code == 429:
+            raise APIFootballError(
+                "Rate limit hit (HTTP 429). You have used today's request quota."
+            )
+        resp.raise_for_status()
+        data = resp.json()
+        if data.get("errors"):
+            raise APIFootballError(f"API returned errors: {data['errors']}")
+
+        all_rows.extend(data.get("response", []))
+        total_pages = (data.get("paging") or {}).get("total", 1)
+        if page >= total_pages:
+            break
+        page += 1
+
+    return all_rows
+
+
 def get_standings(league=WORLD_CUP_LEAGUE_ID, season=WORLD_CUP_SEASON):
     """Return the group standings. We use these only to learn each team's group
     letter; the actual tables are recomputed from our own match data."""

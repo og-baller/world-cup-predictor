@@ -16,7 +16,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 _scheduler = BackgroundScheduler()
 
 
-def refresh_and_reprice() -> tuple[int, int, int]:
+def refresh_and_reprice() -> tuple[int, int, int, int]:
     """Pull fresh results, recompute Elo, and invalidate the simulation cache.
 
     This is the single source of truth shared by the scheduled job and the
@@ -45,8 +45,8 @@ def refresh_and_reprice() -> tuple[int, int, int]:
 
 def _job() -> None:
     try:
-        teams, fixtures, groups = refresh_and_reprice()
-        print(f"[scheduler] refreshed: {teams} teams, {fixtures} fixtures, {groups} grouped")
+        teams, fixtures, groups, players = refresh_and_reprice()
+        print(f"[scheduler] refreshed: {teams} teams, {fixtures} fixtures, {groups} grouped, {players} players")
     except Exception as e:  # a transient API error must not kill the scheduler
         print(f"[scheduler] refresh failed: {e}")
 

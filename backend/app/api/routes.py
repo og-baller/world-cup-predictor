@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.db.models import Match, Rating, Team
 from app.db.session import get_session
 from app.models.elo import get_current_ratings
+from app.models.player_rank import MIN_MINUTES, WEIGHTS, rank_players
 from app.models.poisson import predict, predict_by_ids
 from app.models.simulator import simulate_tournament
 
@@ -177,6 +178,39 @@ def standings(session: Session = Depends(get_session)):
     return _compute_standings(session)
 
 
+# --- players ---------------------------------------------------------------
+
+# Stats the leaderboard may be sorted by. "score" is the composite WC Index.
+_ALLOWED_SORTS = {"score", "ga", "goals", "assists", "rating", "minutes", "shots", "key_passes"}
+
+
+@router.get("/players/leaderboard")
+def players_leaderboard(
+    limit: int | None = None,
+    sort: str = "score",
+    team: int | None = None,
+    position: str | None = None,
+    session: Session = Depends(get_session),
+):
+    """Ranked players by composite WC Index (default) or a single stat.
+
+    Pass limit=10 for the Top 10 headline; omit it for the full table. `team`
+    filters by team id and `position` by "Attacker"/"Midfielder"/etc.
+    """
+    if sort not in _ALLOWED_SORTS:
+        raise HTTPException(status_code=400, detail=f"sort must be one of {sorted(_ALLOWED_SORTS)}")
+    if limit is not None:
+        limit = max(1, min(limit, 500))
+
+    players = rank_players(session, limit=limit, sort=sort, team_id=team, position=position)
+    return {
+        "scoring": {"weights": WEIGHTS, "min_minutes": MIN_MINUTES},
+        "sort": sort,
+        "count": len(players),
+        "players": players,
+    }
+
+
 # --- predictions -----------------------------------------------------------
 
 
@@ -276,7 +310,7 @@ def ingest_refresh():
     from app.scheduler import refresh_and_reprice
 
     try:
-        n_teams, n_fixtures, n_groups = refresh_and_reprice()
+        n_teams, n_fixtures, n_groups, n_players = refresh_and_reprice()
     except sources.APIFootballError as e:
         raise HTTPException(status_code=502, detail=str(e))
 
@@ -284,6 +318,7 @@ def ingest_refresh():
         "teams": n_teams,
         "fixtures": n_fixtures,
         "grouped": n_groups,
+        "players": n_players,
         "status": "ratings recomputed",
     }
 

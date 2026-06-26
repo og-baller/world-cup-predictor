@@ -86,6 +86,40 @@ class Rating(Base):
     team = relationship("Team", back_populates="ratings")
 
 
+class Player(Base):
+    """One row per player with their cumulative tournament statistics.
+
+    Stats are upserted on each ingest from API-Football's /players endpoint, so
+    re-running refreshes totals (goals, minutes, rating) without duplicating.
+    The composite ranking is computed at query time (see models/player_rank.py)
+    rather than stored, so its weights stay tunable without re-ingesting.
+    """
+
+    __tablename__ = "players"
+
+    # Primary key is the API-Football player id (idempotent re-ingest).
+    id = Column(Integer, primary_key=True, autoincrement=False)
+    name = Column(String, nullable=False)
+    photo = Column(String)             # URL to player headshot
+    position = Column(String)          # "Attacker", "Midfielder", "Defender", "Goalkeeper"
+
+    team_id = Column(Integer, ForeignKey("teams.id"))
+
+    # Cumulative tournament stats (null until the player has featured).
+    appearances = Column(Integer)
+    minutes = Column(Integer)
+    rating = Column(Float)             # API-Football's average match rating (~6–8)
+    goals = Column(Integer)
+    assists = Column(Integer)
+    shots = Column(Integer)
+    shots_on = Column(Integer)
+    key_passes = Column(Integer)
+    yellow = Column(Integer)
+    red = Column(Integer)
+
+    team = relationship("Team")
+
+
 class Prediction(Base):
     """A stored W/D/L + scoreline prediction for a match or hypothetical pairing."""
 
